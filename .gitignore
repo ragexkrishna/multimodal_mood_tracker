@@ -11,3 +11,5 @@ __pycache__/
 *_facial_data.csv
 
 *.pkl
+
+.streamlit/secrets.toml
