@@ -1,0 +1,32 @@
+{
+    "Rage_0948": {
+        "name": "Krishna Shah",
+        "password": "d1fe611dc1ce0e8a3167050a899957e0a8ecc035623504ea14ee63703bff891d",
+        "email": "krishnashah0948@gmail.com",
+        "created_at": "2025-09-15 13:48:17"
+    },
+    "sharma": {
+        "name": "amit sarma",
+        "password": "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5",
+        "email": "amitsharma123@gmail.com",
+        "created_at": "2025-10-15 15:08:22"
+    },
+    "kri": {
+        "name": "krishna",
+        "password": "02343d0477c0461277a7402353e9d10d0c13c62ae21f32e6d39436866023cb7e",
+        "email": "2jid2j0d8up09du310",
+        "created_at": "2025-10-15 15:08:22"
+    },
+    "Ayu": {
+        "name": "Ayushi",
+        "password": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+        "email": "aayushi23006@gmail.com",
+        "created_at": "2025-10-15 15:08:22"
+    },
+    "kris": {
+        "name": "kri",
+        "password": "7abd18687686dd934f25d7b2bddb77f64e30a46d349c56bee035bf9c6337dd3b",
+        "email": "krisjhswsw",
+        "created_at": "2025-10-23 14:22:45"
+    }
+}
