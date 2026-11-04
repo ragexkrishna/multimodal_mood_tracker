@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+
+  /* "Calm Waters" Design Tokens (Light Mode) */
+  --background: #F4EBDD;        /* Warm Sand */
+  --surface: #FFFFFF;           /* Pure White */
+  --surface-elevated: #FBFAF6;  /* Warm White */
+
+  --primary: #4F9D9A;           /* Soft Teal */
+  --primary-dark: #276D6A;      /* Deep Teal */
+  --secondary: #9FD8C7;         /* Seafoam */
+
+  --foreground: #17324D;        /* Deep Navy */
+  --muted-foreground: #5C7583;  /* Muted Blue-Gray */
+
+  --border: #DFE6E1;            /* Hairline Border */
+
+  --coral: #E99A82;             /* Gentle Coral */
+  --lavender: #B7AED6;          /* Soft Lavender */
+  --glow: #276D6A;              /* Highlight Accent */
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  --shadow-card: 0 1px 2px rgba(23, 50, 77, 0.04), 0 4px 12px rgba(23, 50, 77, 0.06);
+
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
+  --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --space-7: 48px; --space-8: 64px;
+
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* "Bioluminescent Tide" Design Tokens (Dark Mode) */
+  --background: #152B36;        /* Deep Teal-Navy Base */
+  --surface: #1E3A45;           /* Card Surface (lifted for contrast) */
+  --surface-elevated: #284A55;  /* Active Nav / Modals */
+
+  --primary: #5EE0C7;           /* Bright Saturated Teal Accent */
+  --primary-dark: #5EE0C7;
+  --secondary: #9FD8C7;         /* Seafoam Highlights */
+  --glow: #7FF0D6;              /* Bioluminescent Highlight Glow */
+
+  --foreground: #F6F7F2;        /* Crisp Primary Text */
+  --muted-foreground: #C3D6D2;  /* Lifted Body/Secondary Text */
+
+  --border: #345A62;            /* Lighter Warm Dividers */
+
+  --coral: #F0A98D;             /* Brightened Coral */
+  --lavender: #C7BEE8;          /* Brightened Lavender */
+
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  min-height: 100vh;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+/* Accessible Focus Ring Utility */
+*:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+/* Wellness wave pulse animation */
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%       { opacity: 0.2; transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Screen-reader only utility (used in AI page live region) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border-width: 0;
+}

@@ -21,11 +21,13 @@ def analyze_facial_expression(frame):
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         
         # Analyze the frame for emotions
+        # Using 'opencv' for speed (retinaface is ~30x slower).
+        # enforce_detection=False returns results even when no face is perfectly detected.
         analysis = DeepFace.analyze(
-            img_path=rgb_frame, 
-            actions=['emotion'], 
+            img_path=rgb_frame,
+            actions=['emotion'],
             enforce_detection=False,
-            detector_backend='retinaface',
+            detector_backend='opencv',
             silent=True
         )
         
@@ -86,6 +88,50 @@ def draw_emotion_on_frame(frame, emotion, scores, region):
         return frame
     except Exception as e:
         return frame
+
+def analyze_facial_frame(image_bytes):
+    """
+    Standalone reusable API function for facial emotion analysis.
+    Does not depend on Streamlit state or script run context.
+
+    Args:
+        image_bytes: Raw image bytes (JPEG, PNG, or WebP).
+
+    Returns:
+        dict with keys status, face_detected, emotion, mood, confidence — or
+        {"status": "no_face", "face_detected": False} when no face is detected.
+        Returns None on invalid image or analysis failure.
+    """
+    try:
+        img = Image.open(BytesIO(image_bytes))
+        img.verify()
+        img = Image.open(BytesIO(image_bytes))
+        frame = cv2.cvtColor(np.array(img.convert("RGB")), cv2.COLOR_RGB2BGR)
+
+        emotion, scores, region = analyze_facial_expression(frame)
+
+        if not emotion or not scores:
+            return {
+                "status": "no_face",
+                "face_detected": False,
+            }
+
+        mood = map_emotion_to_mood(emotion)
+
+        confidence = scores.get(emotion)
+        if confidence is not None:
+            confidence = round(float(confidence) / 100.0, 4)
+
+        return {
+            "status": "success",
+            "face_detected": True,
+            "emotion": emotion.capitalize(),
+            "mood": mood,
+            "confidence": confidence,
+        }
+    except Exception:
+        return None
+
 
 def process_camera_image(image_data, analysis_interval=2):
     """

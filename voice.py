@@ -61,6 +61,153 @@ def load_voice_model():
         return None, None
 
 
+_VOICE_MODEL_CACHE = None
+
+def load_voice_model_raw():
+    """Load the trained model and label encoder without Streamlit dependencies, cached in memory."""
+    global _VOICE_MODEL_CACHE
+    if _VOICE_MODEL_CACHE is not None:
+        return _VOICE_MODEL_CACHE
+
+    if not os.path.exists(MODEL_PATH) or not os.path.exists(LABEL_ENCODER_PATH):
+        return None, None
+    try:
+        clf = joblib.load(MODEL_PATH)
+        le = joblib.load(LABEL_ENCODER_PATH)
+        _VOICE_MODEL_CACHE = (clf, le)
+        return _VOICE_MODEL_CACHE
+    except Exception:
+        return None, None
+
+
+def _detect_suffix(audio_bytes: bytes) -> str:
+    """
+    Sniff the first few bytes to guess a file extension for temp file creation.
+    This helps macOS audioread (ExtAudioFile) identify the codec.
+    """
+    if audio_bytes[:4] == b'OggS':
+        return '.ogg'
+    if audio_bytes[:4] == b'RIFF':
+        return '.wav'
+    if audio_bytes[:3] == b'ID3' or audio_bytes[:2] == b'\xff\xfb':
+        return '.mp3'
+    if audio_bytes[:4] == b'fLaC':
+        return '.flac'
+    # webm/mkv magic bytes
+    if audio_bytes[:4] == b'\x1a\x45\xdf\xa3':
+        return '.webm'
+    return '.audio'
+
+
+def _load_audio_robust(audio_bytes: bytes):
+    """
+    Try multiple strategies to decode audio bytes into a float32 numpy array.
+
+    Strategy 1: librosa.load via BytesIO — works for WAV, OGG, FLAC, MP3 (soundfile/audioread).
+    Strategy 2: Write to a temp file with correct extension and let librosa/audioread use macOS
+                native codecs (ExtAudioFile), which supports webm/m4a/aac even without ffmpeg.
+    Returns (audio_array, sample_rate) or raises on total failure.
+    """
+    import logging
+    log = logging.getLogger(__name__)
+
+    # --- Strategy 1: in-memory ---
+    try:
+        audio, sr = librosa.load(io.BytesIO(audio_bytes), sr=SAMPLE_RATE, duration=3.0)
+        if len(audio) > 0:
+            return audio, sr
+    except Exception as e1:
+        log.debug("Strategy 1 (BytesIO) failed: %s", e1)
+
+    # --- Strategy 2: temp file with correct extension (triggers OS-level decoders) ---
+    try:
+        import tempfile, os
+        suffix = _detect_suffix(audio_bytes)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(audio_bytes)
+            tmp_path = tmp.name
+        try:
+            audio, sr = librosa.load(tmp_path, sr=SAMPLE_RATE, duration=3.0)
+            if len(audio) > 0:
+                return audio, sr
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+    except Exception as e2:
+        log.debug("Strategy 2 (temp file) failed: %s", e2)
+
+    raise RuntimeError("All audio decoding strategies failed.")
+
+
+def analyze_voice(audio_bytes):
+    """
+    Standalone reusable API function for voice emotion analysis.
+    Does not depend on Streamlit state or script run context.
+    Returns dict: {"emotion": str, "mood": str, "confidence": float, "all_probs": dict}
+    """
+    import logging
+    log = logging.getLogger(__name__)
+    try:
+        clf, le = load_voice_model_raw()
+        if clf is None:
+            log.warning("Voice model not loaded — check MODEL_PATH and LABEL_ENCODER_PATH.")
+            return None
+
+        # Robust audio loading (handles WAV, OGG, webm, m4a without ffmpeg)
+        try:
+            audio, sr = _load_audio_robust(audio_bytes)
+        except Exception as load_err:
+            log.warning("Audio decoding failed entirely: %s", load_err)
+            return None
+
+        target_length = SAMPLE_RATE * 3
+        if len(audio) < target_length:
+            audio = np.pad(audio, (0, target_length - len(audio)))
+        else:
+            audio = audio[:target_length]
+
+        if len(audio) == 0:
+            return None
+
+        mfcc = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=N_MFCC)
+        mfcc_delta = librosa.feature.delta(mfcc)
+        mfcc_delta2 = librosa.feature.delta(mfcc, order=2)
+
+        features = np.concatenate([
+            np.mean(mfcc, axis=1),
+            np.std(mfcc, axis=1),
+            np.mean(mfcc_delta, axis=1),
+            np.std(mfcc_delta, axis=1),
+            np.mean(mfcc_delta2, axis=1),
+            np.std(mfcc_delta2, axis=1),
+        ]).reshape(1, -1)
+
+        pred_idx = clf.predict(features)[0]
+        proba = clf.predict_proba(features)[0]
+
+        raw_emotion = str(le.inverse_transform([pred_idx])[0])
+        confidence_val = float(proba[pred_idx])
+        mood = EMOTION_TO_MOOD.get(raw_emotion.lower(), 'neutral')
+
+        all_probs = {
+            str(le.inverse_transform([i])[0]): round(float(p), 4)
+            for i, p in enumerate(proba)
+        }
+
+        return {
+            "emotion": raw_emotion.capitalize(),
+            "mood": mood,
+            "confidence": round(confidence_val, 2),
+            "all_probs": all_probs,
+        }
+    except Exception as e:
+        logging.getLogger(__name__).warning("Voice analysis error: %s", str(e))
+        return None
+
+
+
 def extract_mfcc_features(audio_bytes):
     """
     Extract MFCC + delta + delta-delta features from raw audio bytes.

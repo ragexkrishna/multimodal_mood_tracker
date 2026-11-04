@@ -211,7 +211,7 @@ out body center;
             })
         return results
     except Exception as e:
-        st.warning(f"Overpass API error: {e}")
+        logger.warning("Overpass API error: %s", e)
         return []
 
 

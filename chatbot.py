@@ -1,6 +1,19 @@
-import streamlit as st
-import google.generativeai as genai
+import logging
 import random
+
+try:
+    import streamlit as st
+    _HAS_STREAMLIT = True
+except ImportError:
+    _HAS_STREAMLIT = False
+
+try:
+    import google.generativeai as genai
+    _HAS_GENAI = True
+except ImportError:
+    _HAS_GENAI = False
+
+logger = logging.getLogger(__name__)
 
 # ----------------- Mental Health System Prompt -----------------
 MENTAL_HEALTH_ASSISTANT_PROMPT = """
@@ -66,12 +79,16 @@ def get_fallback_response(user_message):
 
 # ----------------- Gemini API Chat -----------------
 def get_chatbot_response(messages, api_key):
-    """Get response from Gemini 2.5 Flash"""
-    if not api_key:
+    """Get response from Gemini 2.5 Flash.
+
+    Safe to call outside Streamlit (e.g., from FastAPI).
+    Falls back to keyword-based responses when API key is absent or Gemini fails.
+    """
+    if not api_key or not _HAS_GENAI:
         if messages and messages[-1]["role"] == "user":
             return get_fallback_response(messages[-1]["content"])
         return "I'm here to support you. How are you feeling today?"
-    
+
     try:
         genai.configure(api_key=api_key)
         model = genai.GenerativeModel("gemini-2.5-flash")
@@ -93,7 +110,7 @@ def get_chatbot_response(messages, api_key):
         return response.text if response and response.text else "Sorry, I couldn't generate a response."
 
     except Exception as e:
-        st.sidebar.error(f"❌ API Error: {str(e)}")
+        logger.warning("Gemini API error: %s", type(e).__name__)
         if messages and messages[-1]["role"] == "user":
             return get_fallback_response(messages[-1]["content"])
         return "I'm here to support you. How are you feeling today?"

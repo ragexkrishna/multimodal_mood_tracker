@@ -13,3 +13,10 @@ __pycache__/
 *.pkl
 
 .streamlit/secrets.toml
+
+# FastAPI secrets
+api/.env
+
+# Sensitive local data
+users.json
+user_*_data.csv
